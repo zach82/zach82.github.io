@@ -1,0 +1,4 @@
+
+document.querySelectorAll('.copy').forEach(button=>button.addEventListener('click',async()=>{const text=button.parentElement.querySelector('code').textContent;try{await navigator.clipboard.writeText(text);button.textContent='已复制';setTimeout(()=>button.textContent='复制命令',1600)}catch{button.textContent='请选中命令复制'}}));
+const search=document.getElementById('lab-search'), type=document.getElementById('lab-type');
+if(search&&type){const filter=()=>{let n=0;document.querySelectorAll('.lab-row').forEach(row=>{const show=row.textContent.toLowerCase().includes(search.value.trim().toLowerCase())&&(type.value==='all'||row.dataset.type===type.value);row.hidden=!show;if(show)n++});document.getElementById('result-count').textContent='显示 '+n+' 项实验';document.getElementById('empty-result').hidden=n!==0};search.addEventListener('input',filter);type.addEventListener('change',filter)}
