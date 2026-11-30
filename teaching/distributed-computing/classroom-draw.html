@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="河海大学分布式计算课程：7个专题、22项实验、开放式作业与操作指南。"><title>课堂抽签 | 河海大学分布式计算</title><link rel="stylesheet" href="assets/course.css"><script src="assets/course.js" defer></script><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'"><link rel="stylesheet" href="assets/classroom-draw/draw.css"><script src="assets/classroom-draw/vendor/sheetjs-0.20.3.min.js" defer></script><script src="assets/classroom-draw/draw.js" defer></script></head><body><a class="skip" href="#main">跳到正文</a><header><div class="wrap mast"><a class="brand" href="index.html">河海大学 · 分布式计算<span>Distributed Computing Systems · 2026</span></a><a class="back" href="/">谢在鹏个人主页</a></div></header><div class="wrap"><nav class="nav" aria-label="课程导航"><a href="index.html">课程与专题</a><a href="labs/index.html">实验指南</a><a href="assignments/index.html">专题作业</a><a href="assessment.html">考核与讲解</a><a href="downloads/index.html">资源下载</a></nav><main id="main"><div class="page-head draw-heading">
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="河海大学分布式计算课程：7个专题、22项实验、开放式作业与操作指南。"><title>课堂抽签 | 河海大学分布式计算</title><link rel="stylesheet" href="assets/course.css"><script src="assets/course.js" defer></script><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'"><link rel="stylesheet" href="assets/classroom-draw/draw.css"><script src="assets/classroom-draw/vendor/sheetjs-0.20.3.min.js" defer></script><script src="assets/classroom-draw/draw.js?v=excel-status" defer></script></head><body><a class="skip" href="#main">跳到正文</a><header><div class="wrap mast"><a class="brand" href="index.html">河海大学 · 分布式计算<span>Distributed Computing Systems · 2026</span></a><a class="back" href="/">谢在鹏个人主页</a></div></header><div class="wrap"><nav class="nav" aria-label="课程导航"><a href="index.html">课程与专题</a><a href="labs/index.html">实验指南</a><a href="assignments/index.html">专题作业</a><a href="assessment.html">考核与讲解</a><a href="downloads/index.html">资源下载</a></nav><main id="main"><div class="page-head draw-heading">
   <h1>课堂抽签</h1>
   <p>每次随机抽取 3 人，也可以单抽。已抽中的学号会自动排除。</p>
 </div>
@@ -10,7 +10,7 @@
     <label for="roster-file">选择 Excel 名单</label>
     <input id="roster-file" type="file" accept=".xlsx,.xls" aria-describedby="roster-help" disabled>
     <p class="draw-help" id="roster-help">读取第一个工作表。第一列填学号，第二列填姓名，可以有表头。带前导零或超过 15 位的学号请设为文本。</p>
-    <p class="draw-help">名单和记录保存在当前浏览器。重新导入名单会保留抽签记录。</p>
+    <p class="draw-help">如果有「是否被抽中过」列，每次导入都按该列决定谁可抽。「是」跳过，「否」或留空可抽。名单和抽签记录保存在当前浏览器。</p>
     <p class="draw-status" id="draw-status" role="status"></p>
   </section>
 
@@ -21,6 +21,7 @@
       <div><dt>待抽人数</dt><dd id="remaining-count">0</dd></div>
       <div><dt>已抽记录</dt><dd id="drawn-count">0</dd></div>
     </dl>
+    <p class="draw-help" id="excel-excluded" hidden></p>
     <div class="draw-result" aria-live="polite" aria-atomic="true">
       <p class="draw-result-label" id="draw-result-label">请先导入名单</p>
       <ul class="draw-people" id="draw-people" hidden></ul>

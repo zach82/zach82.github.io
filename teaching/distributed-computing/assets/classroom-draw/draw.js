@@ -62,10 +62,11 @@
     element.toggleAttribute('data-error', failed);
   }
 
-  function availableStudents({ roster, history }) {
-    const drawn = new Set(history.map(record => record.id));
-    const former = new Set(history.flatMap(record => record.formerIdentities ?? []).map(student => JSON.stringify([student.id, student.name])));
-    return roster.filter(student => !drawn.has(student.id) && !former.has(JSON.stringify([student.id, student.name])));
+  function availableStudents({ roster, history, roundId }) {
+    const roundHistory = roundId ? history.filter(record => record.roundId === roundId) : history;
+    const drawn = new Set(roundHistory.map(record => record.id));
+    const former = new Set(roundHistory.flatMap(record => record.formerIdentities ?? []).map(student => JSON.stringify([student.id, student.name])));
+    return roster.filter(student => !student.excludedByExcel && !drawn.has(student.id) && !former.has(JSON.stringify([student.id, student.name])));
   }
 
   function renderControls() {
@@ -113,9 +114,12 @@
     byId('roster-count').textContent = state.roster.length;
     byId('remaining-count').textContent = remaining;
     byId('drawn-count').textContent = state.history.length;
+    const excluded = byId('excel-excluded');
+    excluded.hidden = !state.roundId;
+    excluded.textContent = state.roundId ? `本次名单中，Excel 标记已抽中 ${state.roster.filter(student => student.excludedByExcel).length} 人。` : '';
     byId('draw-result-label').textContent = recent.length
       ? `最近一轮抽出 ${recent.length} 人${remaining ? '' : ' · 待抽名单已空'}`
-      : state.roster.length ? '名单已就绪' : '请先导入名单';
+      : remaining ? '名单已就绪' : state.roster.length ? '待抽名单已空' : '请先导入名单';
     const people = byId('draw-people');
     people.replaceChildren(...recent.map(personItem));
     people.hidden = !recent.length;
@@ -197,6 +201,7 @@
     }
     const students = new Map();
     let firstRow = true;
+    let statusColumn = -1;
     rows.forEach((row, index) => {
       const [idCell, nameCell] = row;
       const id = studentId(idCell, index + 1);
@@ -204,17 +209,26 @@
       if (!id && !name) return;
       const isHeader = firstRow && /^(学号|学生学号|student\s*id|id)$/i.test(id) && /^(姓名|学生姓名|name|student\s*name)$/i.test(name);
       firstRow = false;
-      if (isHeader) return;
+      if (isHeader) {
+        statusColumn = row.findIndex((cell, column) => column > 1 && cellText(cell).replace(/\s/g, '') === '是否被抽中过');
+        return;
+      }
       if (!id || !name || idCell.t === 'e' || nameCell.t === 'e') {
         throw new DrawError(`第 ${index + 1} 行需要填写有效的学号和姓名。`);
       }
-      if (students.has(id) && students.get(id).name !== name) {
-        throw new DrawError(`第 ${index + 1} 行的学号 ${id} 对应多个姓名，请核对名单。`);
+      const marked = statusColumn < 0 ? '' : cellText(row[statusColumn]);
+      if (marked && marked !== '是' && marked !== '否') {
+        throw new DrawError(`第 ${index + 1} 行的「是否被抽中过」请填写「是」或「否」。`);
       }
-      students.set(id, { id, name });
+      const excludedByExcel = marked === '是';
+      const previous = students.get(id);
+      if (previous && (previous.name !== name || previous.excludedByExcel !== excludedByExcel)) {
+        throw new DrawError(`第 ${index + 1} 行的学号 ${id} 有不同的姓名或抽签状态，请核对名单。`);
+      }
+      students.set(id, { id, name, excludedByExcel });
     });
     if (!students.size) throw new DrawError('第一个工作表没有可导入的学生名单。');
-    return [...students.values()];
+    return { roster: [...students.values()], roundId: statusColumn >= 0 ? crypto.randomUUID() : null };
   }
 
   function randomIndex(length) {
@@ -236,7 +250,7 @@
     const records = [];
     for (let index = 0; index < count; index++) {
       const [student] = pool.splice(randomIndex(pool.length), 1);
-      records.push({ ...student, key: crypto.randomUUID(), batch, drawnAt });
+      records.push({ id: student.id, name: student.name, key: crypto.randomUUID(), batch, drawnAt, roundId: current.roundId ?? null });
     }
     return { ...current, history: [...current.history, ...records] };
   }
@@ -247,10 +261,11 @@
     if (!record || record.id !== original.id || record.name !== original.name) {
       throw new DrawError('这条记录已在其他页面修改或清除。请关闭窗口后查看最新记录。');
     }
-    if (current.history.some(entry => entry.key !== record.key && entry.id === id)) {
+    if (current.history.some(entry => entry.key !== record.key && entry.id === id && (entry.roundId ?? null) === (record.roundId ?? null))) {
       throw new DrawError('该学号已有抽签记录，请核对后再保存。');
     }
-    const rosterHasOriginal = current.roster.some(student => student.id === record.id);
+    const affectsRoster = !current.roundId || current.roundId === record.roundId;
+    const rosterHasOriginal = affectsRoster && current.roster.some(student => student.id === record.id);
     if (id !== record.id && rosterHasOriginal && current.roster.some(student => student.id === id)) {
       throw new DrawError('该学号已属于名单里的另一条记录，请核对后再保存。');
     }
@@ -258,7 +273,8 @@
     const formerIdentities = record.formerIdentities ?? [];
     const corrected = id === record.id ? formerIdentities : [...formerIdentities, { id: record.id, name: record.name }];
     return {
-      roster: current.roster.map(student => student.id === rosterId ? { id, name } : student),
+      ...current,
+      roster: affectsRoster ? current.roster.map(student => student.id === rosterId ? { ...student, id, name } : student) : current.roster,
       history: current.history.map(entry => entry.key === record.key ? { ...entry, id, name, formerIdentities: corrected } : entry),
     };
   }
@@ -267,8 +283,8 @@
     const file = fileInput.files[0];
     if (!file) return;
     const saved = await perform(async () => {
-      const roster = await readRoster(file);
-      return accessState(current => ({ ...current, roster }));
+      const imported = await readRoster(file);
+      return accessState(current => ({ ...current, ...imported }));
     });
     fileInput.value = '';
     if (saved) setMessage(status, `已导入 ${state.roster.length} 人。`);
@@ -330,9 +346,12 @@
   });
 
   resetButton.addEventListener('click', async () => {
-    if (!window.confirm('重新开始一轮将清除本浏览器的抽签记录，所有当前名单中的学生都会重新进入待抽名单。确定继续吗？')) return;
+    const warning = state.roundId
+      ? '重新开始一轮将清除本浏览器的抽签记录，仍按 Excel 中的「是否被抽中过」决定谁参与抽签。确定继续吗？'
+      : '重新开始一轮将清除本浏览器的抽签记录，所有当前名单中的学生都会重新进入待抽名单。确定继续吗？';
+    if (!window.confirm(warning)) return;
     if (await perform(() => accessState(current => ({ ...current, history: [] })))) {
-      setMessage(status, '已开始新一轮，当前名单已恢复为待抽。');
+      setMessage(status, '已开始新一轮，待抽名单已更新。');
     }
   });
 
