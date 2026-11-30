@@ -5,6 +5,10 @@
   "topics": 7,
   "generated_files": [
     "assessment.html",
+    "assets/classroom-draw/draw.css",
+    "assets/classroom-draw/draw.js",
+    "assets/classroom-draw/vendor/LICENSE",
+    "assets/classroom-draw/vendor/sheetjs-0.20.3.min.js",
     "assets/course.css",
     "assets/course.js",
     "assignments/assignment01.html",
@@ -15,6 +19,7 @@
     "assignments/assignment06.html",
     "assignments/assignment07.html",
     "assignments/index.html",
+    "classroom-draw.html",
     "downloads/distributed-computing-experiments-2026.zip",
     "downloads/distributed-computing-open-assignments-2026.pdf",
     "downloads/experiment-guide-detailed-2026.pdf",
